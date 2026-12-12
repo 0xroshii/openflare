@@ -2,8 +2,9 @@ use anyhow::{Context, Result};
 use async_trait::async_trait;
 use bytes::Bytes;
 use clap::Parser;
-use openflare_content::{ChunkPeer, ContentStore, HttpPeerPool};
-use openflare_manifest::{SignedZoneManifest, WafAction};
+use openflare_content::{ChunkPeer, ContentStore};
+use openflare_manifest::{KeypairFile, ResponseReceipt, SignedZoneManifest, WafAction};
+use openflare_p2p::ReputationChunkPeer;
 use openflare_shield::{IpRateLimiter, PowShield, CLEARANCE_COOKIE_NAME};
 use openflare_waf::{RequestContext, WafEngine};
 use pingora_core::server::Server;
@@ -17,7 +18,7 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tracing::{info, warn};
 
 #[derive(Debug, Parser)]
@@ -46,6 +47,11 @@ struct Args {
     #[arg(long)]
     default_host: Option<String>,
 
+    /// Optional Ed25519 operator keypair JSON for signing verifiable response receipts.
+    /// If omitted, an ephemeral operator key is generated at startup.
+    #[arg(long)]
+    operator_key: Option<PathBuf>,
+
     /// Shared federation HMAC secret for stateless Proof-of-Work cookies.
     #[arg(
         long,
@@ -65,10 +71,11 @@ struct OpenFlareProxy {
     zones: HashMap<String, Arc<LoadedZone>>,
     default_host: Option<String>,
     content: ContentStore,
-    peers: HttpPeerPool,
+    peers: ReputationChunkPeer,
     peer_urls: Vec<String>,
     shield: PowShield,
     rate_limiter: IpRateLimiter,
+    operator_keypair: KeypairFile,
 }
 
 #[derive(Default)]
@@ -238,6 +245,7 @@ impl ProxyHttp for OpenFlareProxy {
             let payload = serde_json::json!({
                 "status": "ok",
                 "engine": "pingora",
+                "operator_pubkey": self.operator_keypair.public_key_hex,
                 "zones": zone_names,
                 "peers": self.peer_urls,
             });
@@ -416,6 +424,25 @@ impl ProxyHttp for OpenFlareProxy {
                     .await
                 {
                     Ok(Some(asset)) => {
+                        let ts = SystemTime::now()
+                            .duration_since(UNIX_EPOCH)
+                            .unwrap_or_default()
+                            .as_secs();
+                        let ts_str = ts.to_string();
+                        let receipt = self.operator_keypair.signing_key().ok().map(|sk| {
+                            ResponseReceipt::sign(
+                                &manifest.domain,
+                                &asset.path,
+                                content_root,
+                                &asset.file_hash,
+                                ts,
+                                &sk,
+                            )
+                        });
+                        let sig_ref = receipt
+                            .as_ref()
+                            .map(|r| r.signature_hex.as_str())
+                            .unwrap_or("");
                         return Self::send_response(
                             session,
                             200,
@@ -425,6 +452,12 @@ impl ProxyHttp for OpenFlareProxy {
                                 ("X-OpenFlare-Content-Root", content_root),
                                 ("X-OpenFlare-File-Hash", &asset.file_hash),
                                 ("X-OpenFlare-Verified", "blake3"),
+                                (
+                                    "X-OpenFlare-Node-Pubkey",
+                                    &self.operator_keypair.public_key_hex,
+                                ),
+                                ("X-OpenFlare-Receipt-Timestamp", &ts_str),
+                                ("X-OpenFlare-Node-Sig", sig_ref),
                             ],
                             asset.body,
                         )
@@ -592,10 +625,21 @@ fn main() -> Result<()> {
     let args = Args::parse();
     let zones = load_verified_zones(&args.manifests_dir)?;
     let content = ContentStore::new(&args.content_dir)?;
+    let operator_keypair = match &args.operator_key {
+        Some(path) => {
+            let raw = fs::read_to_string(path)
+                .with_context(|| format!("reading operator key {}", path.display()))?;
+            let kp: KeypairFile = serde_json::from_str(&raw)?;
+            let _ = kp.signing_key()?;
+            kp
+        }
+        None => KeypairFile::generate(),
+    };
 
     info!(
-        "Starting OpenFlare Pingora node on {} ({} verified zones, {} peers)",
+        "Starting OpenFlare Pingora node on {} (operator={}.., {} verified zones, {} peers)",
         args.listen,
+        &operator_keypair.public_key_hex[..12],
         zones.len(),
         args.peers.len()
     );
@@ -604,10 +648,11 @@ fn main() -> Result<()> {
         zones,
         default_host: args.default_host,
         content,
-        peers: HttpPeerPool::new(args.peers.clone()),
+        peers: ReputationChunkPeer::new_http(args.peers.clone()),
         peer_urls: args.peers,
         shield: PowShield::new(args.shield_secret.into_bytes()),
         rate_limiter: IpRateLimiter::new(),
+        operator_keypair,
     };
 
     let mut server = Server::new(None).context("initializing Pingora server")?;

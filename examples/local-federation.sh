@@ -69,12 +69,14 @@ for i in $(seq 1 30); do
   sleep 0.2
 done
 
-echo "==> 5. Testing Node B peer-to-peer chunk pull + BLAKE3 verification..."
+echo "==> 5. Testing Node B peer-to-peer chunk pull + BLAKE3 verification + signed operator receipt..."
 RESP_HEADERS="$WORK_DIR/resp.headers"
 BODY="$(curl -sS -D "$RESP_HEADERS" http://127.0.0.1:18081/)"
 grep -qi "X-OpenFlare-Verified: blake3" "$RESP_HEADERS"
+grep -qi "X-OpenFlare-Node-Pubkey:" "$RESP_HEADERS"
+grep -qi "X-OpenFlare-Node-Sig:" "$RESP_HEADERS"
 echo "$BODY" | grep -q "OpenFlare Sovereign dApp Frontend"
-echo "    PASS: Node B fetched chunks P2P from Node A and served BLAKE3-verified index.html!"
+echo "    PASS: Node B fetched chunks P2P from Node A and served BLAKE3-verified, Ed25519-receipt-signed index.html!"
 
 echo "==> 6. Testing Cloudflare Wirefilter WAF block on /admin..."
 STATUS_WAF="$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:18081/admin/secret)"

@@ -1595,6 +1595,7 @@ dependencies = [
  "clap",
  "openflare-content",
  "openflare-manifest",
+ "openflare-p2p",
  "openflare-shield",
  "openflare-waf",
  "pingora-core",
@@ -1603,6 +1604,20 @@ dependencies = [
  "serde_json",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "openflare-p2p"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "bytes",
+ "openflare-content",
+ "openflare-manifest",
+ "reqwest",
+ "serde",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

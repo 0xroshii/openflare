@@ -5,6 +5,7 @@ members = [
     "crates/openflare-waf",
     "crates/openflare-shield",
     "crates/openflare-content",
+    "crates/openflare-p2p",
     "crates/openflare-node",
     "crates/openflare-cli",
 ]
@@ -43,3 +44,4 @@ openflare-manifest = { path = "crates/openflare-manifest" }
 openflare-waf = { path = "crates/openflare-waf" }
 openflare-shield = { path = "crates/openflare-shield" }
 openflare-content = { path = "crates/openflare-content" }
+openflare-p2p = { path = "crates/openflare-p2p" }

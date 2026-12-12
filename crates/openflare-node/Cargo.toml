@@ -11,6 +11,7 @@ bytes.workspace = true
 clap.workspace = true
 openflare-content.workspace = true
 openflare-manifest.workspace = true
+openflare-p2p.workspace = true
 openflare-shield.workspace = true
 openflare-waf.workspace = true
 pingora-core.workspace = true

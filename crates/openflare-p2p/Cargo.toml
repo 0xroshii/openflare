@@ -1,0 +1,17 @@
+[package]
+name = "openflare-p2p"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+bytes.workspace = true
+openflare-content.workspace = true
+openflare-manifest.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
