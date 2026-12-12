@@ -1,3 +1,7 @@
+mod acme;
+mod tls;
+
+use acme::{AcmeChallenge, AcmeSettings};
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use bytes::Bytes;
@@ -59,6 +63,55 @@ struct Args {
         default_value = "openflare-dev-secret-change-me"
     )]
     shield_secret: String,
+
+    /// Listen address for HTTPS with SNI-based certificate selection (e.g. 0.0.0.0:443).
+    #[arg(long)]
+    listen_tls: Option<String>,
+
+    /// Default static TLS certificate chain in PEM format (dev / bring-your-own-cert).
+    /// Used as the SNI fallback when no per-zone certificate matches.
+    #[arg(long, requires = "tls_key")]
+    tls_cert: Option<PathBuf>,
+
+    /// Private key in PEM format matching --tls-cert.
+    #[arg(long, requires = "tls_cert")]
+    tls_key: Option<PathBuf>,
+
+    /// Directory of per-zone `<domain>.crt` + `<domain>.key` PEM pairs for SNI selection.
+    #[arg(long)]
+    tls_cert_dir: Option<PathBuf>,
+
+    /// Enable automated ACME (Let's Encrypt / ZeroSSL) certificate provisioning.
+    #[arg(long)]
+    acme: bool,
+
+    /// ACME CA name (letsencrypt, letsencrypt-staging, zerossl) or a directory URL.
+    #[arg(long, default_value = "letsencrypt")]
+    acme_ca: String,
+
+    /// Contact email registered with the ACME account (optional).
+    #[arg(long)]
+    acme_email: Option<String>,
+
+    /// ACME challenge type: http-01 or tls-alpn-01.
+    #[arg(long, default_value = "http-01")]
+    acme_challenge: String,
+
+    /// Domains to request certificates for (repeatable). Defaults to all loaded zones.
+    #[arg(long = "acme-domain")]
+    acme_domains: Vec<String>,
+
+    /// Directory for persisted ACME account credentials.
+    #[arg(long, default_value = "./acme-state")]
+    acme_state_dir: PathBuf,
+
+    /// Directory for issued ACME certificates and private keys.
+    #[arg(long, default_value = "./acme-certs")]
+    acme_cert_dir: PathBuf,
+
+    /// Re-issue ACME certificates even when a cached certificate exists.
+    #[arg(long)]
+    acme_force: bool,
 }
 
 struct LoadedZone {
@@ -76,6 +129,7 @@ struct OpenFlareProxy {
     shield: PowShield,
     rate_limiter: IpRateLimiter,
     operator_keypair: KeypairFile,
+    certs: Arc<tls::CertStore>,
 }
 
 #[derive(Default)]
@@ -238,6 +292,34 @@ impl ProxyHttp for OpenFlareProxy {
             .client_addr()
             .and_then(|addr| addr.as_inet().map(|s| s.ip()))
             .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
+
+        // ACME HTTP-01 validation tokens served from the live challenge store.
+        if method == "GET" {
+            if let Some(token) = path.strip_prefix("/.well-known/acme-challenge/") {
+                return match self.certs.http_token(token) {
+                    Some(key_authorization) => {
+                        Self::send_response(
+                            session,
+                            200,
+                            "text/plain",
+                            &[],
+                            Bytes::from(key_authorization),
+                        )
+                        .await
+                    }
+                    None => {
+                        Self::send_response(
+                            session,
+                            404,
+                            "text/plain",
+                            &[],
+                            Bytes::from_static(b"acme challenge not found"),
+                        )
+                        .await
+                    }
+                };
+            }
+        }
 
         // 1. Federated internal & health endpoints
         if path == "/__openflare/health" {
@@ -614,6 +696,25 @@ fn url_decode(input: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+fn build_proxy(
+    args: &Args,
+    zones: HashMap<String, Arc<LoadedZone>>,
+    operator_keypair: KeypairFile,
+    certs: Arc<tls::CertStore>,
+) -> Result<OpenFlareProxy> {
+    Ok(OpenFlareProxy {
+        zones,
+        default_host: args.default_host.clone(),
+        content: ContentStore::new(&args.content_dir)?,
+        peers: ReputationChunkPeer::new_http(args.peers.clone()),
+        peer_urls: args.peers.clone(),
+        shield: PowShield::new(args.shield_secret.clone().into_bytes()),
+        rate_limiter: IpRateLimiter::new(),
+        operator_keypair,
+        certs,
+    })
+}
+
 fn main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -624,7 +725,6 @@ fn main() -> Result<()> {
 
     let args = Args::parse();
     let zones = load_verified_zones(&args.manifests_dir)?;
-    let content = ContentStore::new(&args.content_dir)?;
     let operator_keypair = match &args.operator_key {
         Some(path) => {
             let raw = fs::read_to_string(path)
@@ -636,24 +736,48 @@ fn main() -> Result<()> {
         None => KeypairFile::generate(),
     };
 
-    info!(
-        "Starting OpenFlare Pingora node on {} (operator={}.., {} verified zones, {} peers)",
-        args.listen,
-        &operator_keypair.public_key_hex[..12],
-        zones.len(),
-        args.peers.len()
-    );
+    let certs = Arc::new(tls::CertStore::new());
+    if let (Some(cert), Some(key)) = (&args.tls_cert, &args.tls_key) {
+        certs.load_default_files(cert, key)?;
+    }
+    if let Some(dir) = &args.tls_cert_dir {
+        let loaded = certs.load_cert_dir(dir)?;
+        info!(
+            "Loaded {loaded} per-zone SNI certificate(s) from {}",
+            dir.display()
+        );
+    }
 
-    let proxy = OpenFlareProxy {
-        zones,
-        default_host: args.default_host,
-        content,
-        peers: ReputationChunkPeer::new_http(args.peers.clone()),
-        peer_urls: args.peers,
-        shield: PowShield::new(args.shield_secret.into_bytes()),
-        rate_limiter: IpRateLimiter::new(),
-        operator_keypair,
-    };
+    if args.listen_tls.is_none()
+        && args.tls_cert.is_none()
+        && args.tls_cert_dir.is_none()
+        && !args.acme
+    {
+        info!(
+            "Starting OpenFlare Pingora node on {} (operator={}.., {} verified zones, {} peers)",
+            args.listen,
+            &operator_keypair.public_key_hex[..12],
+            zones.len(),
+            args.peers.len()
+        );
+    } else {
+        info!(
+            "Starting OpenFlare Pingora node (HTTP={}, HTTPS={:?}, ACME={}, operator={}.., {} verified zones, {} peers)",
+            args.listen,
+            args.listen_tls,
+            args.acme,
+            &operator_keypair.public_key_hex[..12],
+            zones.len(),
+            args.peers.len()
+        );
+    }
+
+    let proxy = build_proxy(
+        &args,
+        zones.clone(),
+        operator_keypair.clone(),
+        certs.clone(),
+    )?;
 
     let mut server = Server::new(None).context("initializing Pingora server")?;
     server.bootstrap();
@@ -661,5 +785,66 @@ fn main() -> Result<()> {
     let mut proxy_service = http_proxy_service(&server.configuration, proxy);
     proxy_service.add_tcp(&args.listen);
     server.add_service(proxy_service);
+
+    let (_shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+
+    if let Some(listen_tls) = &args.listen_tls {
+        let config = tls::build_server_config(certs.clone())?;
+        let acceptor = tls::build_acceptor(config);
+        let tls_proxy = build_proxy(&args, zones.clone(), operator_keypair, certs.clone())?;
+        let tls_proxy = Arc::new(pingora_proxy::http_proxy(&server.configuration, tls_proxy));
+        tls::spawn_tls_accept_loop(listen_tls, acceptor, tls_proxy, shutdown_rx)?;
+    }
+
+    if args.acme {
+        let challenge = AcmeChallenge::parse(&args.acme_challenge)?;
+        if challenge == AcmeChallenge::TlsAlpn01 && args.listen_tls.is_none() {
+            warn!("ACME tls-alpn-01 requires --listen-tls; validation connections arrive on :443");
+        }
+
+        let directory_url = acme::known_directory(&args.acme_ca)
+            .map(str::to_string)
+            .unwrap_or_else(|| args.acme_ca.clone());
+        let mut domains = args.acme_domains.clone();
+        if domains.is_empty() {
+            domains = zones.keys().cloned().collect();
+            domains.sort();
+        }
+
+        if domains.is_empty() {
+            warn!("ACME enabled but no --acme-domain or loaded zones were provided");
+        } else {
+            let settings = AcmeSettings {
+                directory_url,
+                email: args.acme_email.clone(),
+                challenge,
+                domains,
+                state_dir: args.acme_state_dir.clone(),
+                cert_dir: args.acme_cert_dir.clone(),
+                force: args.acme_force,
+            };
+            let store = certs.clone();
+            std::thread::Builder::new()
+                .name("openflare-acme".to_string())
+                .spawn(move || {
+                    let runtime = match tokio::runtime::Builder::new_multi_thread()
+                        .enable_all()
+                        .thread_name("openflare-acme-worker")
+                        .build()
+                    {
+                        Ok(rt) => rt,
+                        Err(err) => {
+                            warn!("Failed to start ACME runtime: {err}");
+                            return;
+                        }
+                    };
+                    if let Err(err) = runtime.block_on(acme::run(settings, store)) {
+                        warn!("ACME provisioning error: {err:#}");
+                    }
+                })
+                .context("spawning ACME thread")?;
+        }
+    }
+
     server.run_forever();
 }
