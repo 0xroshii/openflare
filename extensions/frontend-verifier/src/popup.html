@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Frontend Verifier</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="popup">
+    <header id="status" class="status unknown">
+      <div id="headline">Checking…</div>
+      <div id="subline" class="sub"></div>
+    </header>
+    <section id="meta" hidden>
+      <dl>
+        <dt>ENS name</dt>
+        <dd id="ens"></dd>
+        <dt>Published build</dt>
+        <dd><code id="cid"></code></dd>
+      </dl>
+    </section>
+    <ul id="resources"></ul>
+    <footer><a href="#" id="options">Settings and watched sites</a></footer>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

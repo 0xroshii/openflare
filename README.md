@@ -30,6 +30,7 @@ flowchart LR
 | `openflare-p2p` | Reputation-scored P2P chunk fetcher (immediately bans peers serving corrupted chunks) + gossip manifest envelopes | `openflare-content` (ready for `iroh` / `libp2p`) |
 | `openflare-node` | High-performance multi-threaded edge proxy serving verified static content, signed operator receipts (`X-OpenFlare-Node-Sig`), Wirefilter WAF, PoW challenges, peer chunk sync, and dynamic origin proxying | **`cloudflare/pingora` 0.9** (Apache 2.0) |
 | `openflare-cli` | Operator & site-owner CLI (`keygen`, `pack`, `sign-manifest`, `verify-manifest`, `solve-pow`) | `clap` |
+| `extensions/frontend-verifier` | Browser extension + CLI watcher that checks a dApp's served frontend against the IPFS build its ENS `contenthash` points to (RPC quorum + trustless CAR verification) | Dependency-free JS (MV3) |
 | `contracts/OpenFlareRegistry.sol` | Reference EVM contract for permissionless operator collateral staking, on-chain zone anchoring, customer-funded escrow, and fraud-proof slashing | Solidity `^0.8.24` |
 
 ---
@@ -86,6 +87,7 @@ curl -i -A "BadBot/1.0" http://127.0.0.1:8081/
 ## Documentation
 
 - [Architecture & Threat Model](docs/ARCHITECTURE.md)
+- [Frontend Verifier (ENS + IPFS build checking)](extensions/frontend-verifier/README.md)
 - [RFC-001: Signed Zone Manifests & BLAKE3 Content Bundles](docs/RFC-001-MANIFEST-AND-CONTENT.md)
 - [RFC-002: Crypto-Backed Staking, Response Receipts & Fraud-Proof Slashing](docs/RFC-002-CRYPTO-ECONOMICS-AND-SLASHING.md)
 - [Roadmap (Phase 1 -> Phase 4)](docs/ROADMAP.md)
