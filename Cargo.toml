@@ -1,0 +1,45 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/openedge-manifest",
+    "crates/openedge-waf",
+    "crates/openedge-shield",
+    "crates/openedge-content",
+    "crates/openedge-node",
+    "crates/openedge-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+anyhow = "1"
+async-trait = "0.1"
+blake3 = "1.5"
+bytes = "1"
+clap = { version = "4.5", features = ["derive", "env"] }
+ed25519-dalek = { version = "2.1", features = ["rand_core"] }
+hex = "0.4"
+hmac = "0.12"
+mime_guess = "2"
+pingora-core = { version = "0.9.1", features = ["rustls"] }
+pingora-http = "0.9.1"
+pingora-proxy = { version = "0.9.1", features = ["rustls"] }
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+walkdir = "2"
+wirefilter-engine = { git = "https://github.com/cloudflare/wirefilter.git", branch = "master" }
+
+openedge-manifest = { path = "crates/openedge-manifest" }
+openedge-waf = { path = "crates/openedge-waf" }
+openedge-shield = { path = "crates/openedge-shield" }
+openedge-content = { path = "crates/openedge-content" }

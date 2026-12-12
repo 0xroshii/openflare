@@ -1,0 +1,18 @@
+[package]
+name = "openedge-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "openedge"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+openedge-content.workspace = true
+openedge-manifest.workspace = true
+openedge-shield.workspace = true
+openedge-waf.workspace = true
+serde_json.workspace = true

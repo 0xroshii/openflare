@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>OpenEdge Verified dApp Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; max-width: 720px; margin: 48px auto; padding: 0 20px; line-height: 1.6; }
+    .badge { display: inline-block; background: #163322; color: #56d364; border: 1px solid #2ea043; border-radius: 999px; padding: 4px 12px; font-size: 0.85rem; }
+    code { background: #161b22; padding: 2px 6px; border-radius: 4px; color: #79c0ff; }
+  </style>
+</head>
+<body>
+  <span class="badge">BLAKE3 Content-Verified + Pingora Edge</span>
+  <h1>OpenEdge Sovereign dApp Frontend</h1>
+  <p>This static frontend was packed into deterministic 256 KiB BLAKE3 chunks, pinned in an Ed25519-signed <code>ZoneManifest</code>, replicated peer-to-peer between federated OpenEdge nodes, and verified before serving.</p>
+  <p id="js-status">Loading verified app.js...</p>
+  <script src="/app.js"></script>
+</body>
+</html>
