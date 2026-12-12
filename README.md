@@ -1,4 +1,4 @@
-# OpenEdge
+# OpenFlare
 
 **An open-source, un-deplatformable, federated edge network + P2P verifiable CDN** built directly on permissively licensed Rust edge engines (`cloudflare/pingora` and `cloudflare/wirefilter`) plus Ed25519 signed manifests, BLAKE3 Merkle content addressing, and stateless Proof-of-Work DDoS protection.
 
