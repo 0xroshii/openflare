@@ -1,10 +1,10 @@
 [package]
-name = "openedge-waf"
+name = "openflare-waf"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-openedge-manifest.workspace = true
+openflare-manifest.workspace = true
 thiserror.workspace = true
 wirefilter-engine.workspace = true

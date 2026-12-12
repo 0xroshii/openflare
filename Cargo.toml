@@ -1,12 +1,12 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/openedge-manifest",
-    "crates/openedge-waf",
-    "crates/openedge-shield",
-    "crates/openedge-content",
-    "crates/openedge-node",
-    "crates/openedge-cli",
+    "crates/openflare-manifest",
+    "crates/openflare-waf",
+    "crates/openflare-shield",
+    "crates/openflare-content",
+    "crates/openflare-node",
+    "crates/openflare-cli",
 ]
 
 [workspace.package]
@@ -39,7 +39,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 walkdir = "2"
 wirefilter-engine = { git = "https://github.com/cloudflare/wirefilter.git", branch = "master" }
 
-openedge-manifest = { path = "crates/openedge-manifest" }
-openedge-waf = { path = "crates/openedge-waf" }
-openedge-shield = { path = "crates/openedge-shield" }
-openedge-content = { path = "crates/openedge-content" }
+openflare-manifest = { path = "crates/openflare-manifest" }
+openflare-waf = { path = "crates/openflare-waf" }
+openflare-shield = { path = "crates/openflare-shield" }
+openflare-content = { path = "crates/openflare-content" }

@@ -1545,20 +1545,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
-name = "openedge-cli"
+name = "openflare-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
- "openedge-content",
- "openedge-manifest",
- "openedge-shield",
- "openedge-waf",
+ "openflare-content",
+ "openflare-manifest",
+ "openflare-shield",
+ "openflare-waf",
  "serde_json",
 ]
 
 [[package]]
-name = "openedge-content"
+name = "openflare-content"
 version = "0.1.0"
 dependencies = [
  "async-trait",
@@ -1574,7 +1574,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "openedge-manifest"
+name = "openflare-manifest"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
@@ -1586,17 +1586,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "openedge-node"
+name = "openflare-node"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "async-trait",
  "bytes",
  "clap",
- "openedge-content",
- "openedge-manifest",
- "openedge-shield",
- "openedge-waf",
+ "openflare-content",
+ "openflare-manifest",
+ "openflare-shield",
+ "openflare-waf",
  "pingora-core",
  "pingora-http",
  "pingora-proxy",
@@ -1606,7 +1606,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "openedge-shield"
+name = "openflare-shield"
 version = "0.1.0"
 dependencies = [
  "hex",
@@ -1617,10 +1617,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "openedge-waf"
+name = "openflare-waf"
 version = "0.1.0"
 dependencies = [
- "openedge-manifest",
+ "openflare-manifest",
  "thiserror 2.0.21",
  "wirefilter-engine",
 ]

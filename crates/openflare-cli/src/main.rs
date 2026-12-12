@@ -1,18 +1,18 @@
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
-use openedge_content::ContentStore;
-use openedge_manifest::{
+use openflare_content::ContentStore;
+use openflare_manifest::{
     KeypairFile, ShieldPolicy, SignedZoneManifest, UpstreamOrigin, WafAction, WafRule, ZoneManifest,
 };
-use openedge_shield::solve_pow;
-use openedge_waf::WafEngine;
+use openflare_shield::solve_pow;
+use openflare_waf::WafEngine;
 use std::fs;
 use std::path::PathBuf;
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "openedge",
-    about = "OpenEdge CLI for zone key generation, BLAKE3 dApp packing, manifest signing, and PoW testing"
+    name = "openflare",
+    about = "OpenFlare CLI for zone key generation, BLAKE3 dApp packing, manifest signing, and PoW testing"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -69,15 +69,10 @@ enum Commands {
     },
 
     /// Verify an Ed25519-signed ZoneManifest and validate its Wirefilter rules.
-    VerifyManifest {
-        manifest: PathBuf,
-    },
+    VerifyManifest { manifest: PathBuf },
 
-    /// Solve an OpenEdge SHA-256 Proof-of-Work challenge (useful for testing/scripts).
-    SolvePow {
-        challenge: String,
-        difficulty: u8,
-    },
+    /// Solve an OpenFlare SHA-256 Proof-of-Work challenge (useful for testing/scripts).
+    SolvePow { challenge: String, difficulty: u8 },
 }
 
 fn main() -> Result<()> {
@@ -99,7 +94,11 @@ fn main() -> Result<()> {
         Commands::Pack { source, store } => {
             let content = ContentStore::new(&store)?;
             let (root_cid, index) = content.pack_directory(&source)?;
-            println!("Packed {} files into {}", index.files.len(), store.display());
+            println!(
+                "Packed {} files into {}",
+                index.files.len(),
+                store.display()
+            );
             println!("CONTENT_ROOT={root_cid}");
             for (path, entry) in &index.files {
                 println!(

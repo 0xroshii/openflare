@@ -2,10 +2,10 @@ use anyhow::{Context, Result};
 use async_trait::async_trait;
 use bytes::Bytes;
 use clap::Parser;
-use openedge_content::{ChunkPeer, ContentStore, HttpPeerPool};
-use openedge_manifest::{SignedZoneManifest, WafAction};
-use openedge_shield::{IpRateLimiter, PowShield, CLEARANCE_COOKIE_NAME};
-use openedge_waf::{RequestContext, WafEngine};
+use openflare_content::{ChunkPeer, ContentStore, HttpPeerPool};
+use openflare_manifest::{SignedZoneManifest, WafAction};
+use openflare_shield::{IpRateLimiter, PowShield, CLEARANCE_COOKIE_NAME};
+use openflare_waf::{RequestContext, WafEngine};
 use pingora_core::server::Server;
 use pingora_core::upstreams::peer::HttpPeer;
 use pingora_core::{Error, ErrorType, Result as PingoraResult};
@@ -22,8 +22,8 @@ use tracing::{info, warn};
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "openedge-node",
-    about = "OpenEdge federated edge proxy node built on Cloudflare Pingora + Wirefilter + BLAKE3 P2P content addressing"
+    name = "openflare-node",
+    about = "OpenFlare federated edge proxy node built on Cloudflare Pingora + Wirefilter + BLAKE3 P2P content addressing"
 )]
 struct Args {
     /// Listen address for incoming HTTP traffic (e.g. 0.0.0.0:8080).
@@ -38,7 +38,7 @@ struct Args {
     #[arg(long, default_value = "./store")]
     content_dir: PathBuf,
 
-    /// Federated sibling OpenEdge node URLs for peer-to-peer chunk replication (repeatable).
+    /// Federated sibling OpenFlare node URLs for peer-to-peer chunk replication (repeatable).
     #[arg(long = "peer")]
     peers: Vec<String>,
 
@@ -47,7 +47,11 @@ struct Args {
     default_host: Option<String>,
 
     /// Shared federation HMAC secret for stateless Proof-of-Work cookies.
-    #[arg(long, env = "OPENEDGE_SHIELD_SECRET", default_value = "openedge-dev-secret-change-me")]
+    #[arg(
+        long,
+        env = "OPENFLARE_SHIELD_SECRET",
+        default_value = "openflare-dev-secret-change-me"
+    )]
     shield_secret: String,
 }
 
@@ -57,7 +61,7 @@ struct LoadedZone {
     rr_counter: AtomicUsize,
 }
 
-struct OpenEdgeProxy {
+struct OpenFlareProxy {
     zones: HashMap<String, Arc<LoadedZone>>,
     default_host: Option<String>,
     content: ContentStore,
@@ -72,7 +76,7 @@ struct ReqCtx {
     zone: Option<Arc<LoadedZone>>,
 }
 
-impl OpenEdgeProxy {
+impl OpenFlareProxy {
     fn resolve_zone(&self, host_header: &str) -> Option<Arc<LoadedZone>> {
         let host = host_header
             .split(':')
@@ -98,17 +102,23 @@ impl OpenEdgeProxy {
         let mut header = ResponseHeader::build(status, Some(extra_headers.len() + 3))?;
         header.insert_header("Content-Type", content_type)?;
         header.insert_header("Content-Length", body.len().to_string())?;
-        header.insert_header("X-Powered-By", "OpenEdge/0.1 (Pingora)")?;
+        header.insert_header("X-Powered-By", "OpenFlare/0.1 (Pingora)")?;
         for (k, v) in extra_headers {
             header.insert_header(*k, *v)?;
         }
         session.set_keepalive(None);
-        session.write_response_header(Box::new(header), false).await?;
+        session
+            .write_response_header(Box::new(header), false)
+            .await?;
         session.write_response_body(Some(body), true).await?;
         Ok(true)
     }
 
-    async fn handle_pow_verify(&self, session: &mut Session, client_ip: IpAddr) -> PingoraResult<bool> {
+    async fn handle_pow_verify(
+        &self,
+        session: &mut Session,
+        client_ip: IpAddr,
+    ) -> PingoraResult<bool> {
         let mut raw_body = Vec::new();
         while let Some(chunk) = session.read_request_body().await? {
             raw_body.extend_from_slice(&chunk);
@@ -182,14 +192,18 @@ impl OpenEdgeProxy {
 }
 
 #[async_trait]
-impl ProxyHttp for OpenEdgeProxy {
+impl ProxyHttp for OpenFlareProxy {
     type CTX = ReqCtx;
 
     fn new_ctx(&self) -> Self::CTX {
         ReqCtx::default()
     }
 
-    async fn request_filter(&self, session: &mut Session, ctx: &mut Self::CTX) -> PingoraResult<bool> {
+    async fn request_filter(
+        &self,
+        session: &mut Session,
+        ctx: &mut Self::CTX,
+    ) -> PingoraResult<bool> {
         let req_header = session.req_header();
         let method = req_header.method.as_str().to_string();
         let path = req_header.uri.path().to_string();
@@ -219,7 +233,7 @@ impl ProxyHttp for OpenEdgeProxy {
             .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
 
         // 1. Federated internal & health endpoints
-        if path == "/__openedge/health" {
+        if path == "/__openflare/health" {
             let zone_names: Vec<&str> = self.zones.keys().map(|s| s.as_str()).collect();
             let payload = serde_json::json!({
                 "status": "ok",
@@ -237,7 +251,7 @@ impl ProxyHttp for OpenEdgeProxy {
             .await;
         }
 
-        if let Some(cid) = path.strip_prefix("/__openedge/chunk/") {
+        if let Some(cid) = path.strip_prefix("/__openflare/chunk/") {
             return match self.content.get_chunk_local(cid) {
                 Ok(bytes) => {
                     Self::send_response(
@@ -245,7 +259,7 @@ impl ProxyHttp for OpenEdgeProxy {
                         200,
                         "application/octet-stream",
                         &[
-                            ("X-OpenEdge-Chunk-CID", cid),
+                            ("X-OpenFlare-Chunk-CID", cid),
                             ("Cache-Control", "public, max-age=31536000, immutable"),
                         ],
                         bytes,
@@ -265,7 +279,7 @@ impl ProxyHttp for OpenEdgeProxy {
             };
         }
 
-        if let Some(zone_host) = path.strip_prefix("/__openedge/manifest/") {
+        if let Some(zone_host) = path.strip_prefix("/__openflare/manifest/") {
             return match self.zones.get(&zone_host.to_ascii_lowercase()) {
                 Some(z) => {
                     let body = serde_json::to_vec(&z.signed).unwrap_or_default();
@@ -285,7 +299,7 @@ impl ProxyHttp for OpenEdgeProxy {
             };
         }
 
-        if path == "/__openedge/pow/verify" && method == "POST" {
+        if path == "/__openflare/pow/verify" && method == "POST" {
             return self.handle_pow_verify(session, client_ip).await;
         }
 
@@ -296,7 +310,7 @@ impl ProxyHttp for OpenEdgeProxy {
                 404,
                 "text/plain",
                 &[],
-                Bytes::from(format!("OpenEdge: unknown zone for host '{host}'")),
+                Bytes::from(format!("OpenFlare: unknown zone for host '{host}'")),
             )
             .await;
         };
@@ -323,7 +337,7 @@ impl ProxyHttp for OpenEdgeProxy {
                         session,
                         403,
                         "application/json",
-                        &[("X-OpenEdge-WAF", &format!("block:{rule_id}"))],
+                        &[("X-OpenFlare-WAF", &format!("block:{rule_id}"))],
                         Bytes::from(format!(
                             r#"{{"blocked":true,"engine":"wirefilter","rule":"{rule_id}"}}"#
                         )),
@@ -339,9 +353,9 @@ impl ProxyHttp for OpenEdgeProxy {
                         429,
                         "text/html; charset=utf-8",
                         &[
-                            ("X-OpenEdge-Shield", "pow-challenge"),
-                            ("X-OpenEdge-PoW-Challenge", &challenge),
-                            ("X-OpenEdge-PoW-Difficulty", &diff.to_string()),
+                            ("X-OpenFlare-Shield", "pow-challenge"),
+                            ("X-OpenFlare-PoW-Challenge", &challenge),
+                            ("X-OpenFlare-PoW-Difficulty", &diff.to_string()),
                         ],
                         Bytes::from(html),
                     )
@@ -373,9 +387,9 @@ impl ProxyHttp for OpenEdgeProxy {
                 429,
                 "text/html; charset=utf-8",
                 &[
-                    ("X-OpenEdge-Shield", "pow-challenge"),
-                    ("X-OpenEdge-PoW-Challenge", &challenge),
-                    ("X-OpenEdge-PoW-Difficulty", &diff.to_string()),
+                    ("X-OpenFlare-Shield", "pow-challenge"),
+                    ("X-OpenFlare-PoW-Challenge", &challenge),
+                    ("X-OpenFlare-PoW-Difficulty", &diff.to_string()),
                 ],
                 Bytes::from(html),
             )
@@ -407,10 +421,10 @@ impl ProxyHttp for OpenEdgeProxy {
                             200,
                             &asset.content_type,
                             &[
-                                ("X-OpenEdge-Zone", &manifest.domain),
-                                ("X-OpenEdge-Content-Root", content_root),
-                                ("X-OpenEdge-File-Hash", &asset.file_hash),
-                                ("X-OpenEdge-Verified", "blake3"),
+                                ("X-OpenFlare-Zone", &manifest.domain),
+                                ("X-OpenFlare-Content-Root", content_root),
+                                ("X-OpenFlare-File-Hash", &asset.file_hash),
+                                ("X-OpenFlare-Verified", "blake3"),
                             ],
                             asset.body,
                         )
@@ -422,7 +436,7 @@ impl ProxyHttp for OpenEdgeProxy {
                                 session,
                                 404,
                                 "text/plain",
-                                &[("X-OpenEdge-Content-Root", content_root)],
+                                &[("X-OpenFlare-Content-Root", content_root)],
                                 Bytes::from_static(b"asset not found in verified bundle"),
                             )
                             .await;
@@ -435,7 +449,7 @@ impl ProxyHttp for OpenEdgeProxy {
                             502,
                             "text/plain",
                             &[],
-                            Bytes::from(format!("OpenEdge content verification error: {err}")),
+                            Bytes::from(format!("OpenFlare content verification error: {err}")),
                         )
                         .await;
                     }
@@ -484,9 +498,10 @@ impl ProxyHttp for OpenEdgeProxy {
     where
         Self::CTX: Send + Sync,
     {
-        let _ = upstream_response.insert_header("X-Powered-By", "OpenEdge/0.1 (Pingora)");
+        let _ = upstream_response.insert_header("X-Powered-By", "OpenFlare/0.1 (Pingora)");
         if let Some(ref zone) = ctx.zone {
-            let _ = upstream_response.insert_header("X-OpenEdge-Zone", &zone.signed.manifest.domain);
+            let _ =
+                upstream_response.insert_header("X-OpenFlare-Zone", &zone.signed.manifest.domain);
         }
         Ok(())
     }
@@ -522,7 +537,11 @@ fn load_verified_zones(dir: &PathBuf) -> Result<HashMap<String, Arc<LoadedZone>>
             signed.manifest.revision,
             &signed.owner_pubkey_hex[..12],
             signed.manifest.waf_rules.len(),
-            signed.manifest.content_root.as_deref().map(|s| &s[..12.min(s.len())]),
+            signed
+                .manifest
+                .content_root
+                .as_deref()
+                .map(|s| &s[..12.min(s.len())]),
         );
 
         zones.insert(
@@ -575,13 +594,13 @@ fn main() -> Result<()> {
     let content = ContentStore::new(&args.content_dir)?;
 
     info!(
-        "Starting OpenEdge Pingora node on {} ({} verified zones, {} peers)",
+        "Starting OpenFlare Pingora node on {} ({} verified zones, {} peers)",
         args.listen,
         zones.len(),
         args.peers.len()
     );
 
-    let proxy = OpenEdgeProxy {
+    let proxy = OpenFlareProxy {
         zones,
         default_host: args.default_host,
         content,

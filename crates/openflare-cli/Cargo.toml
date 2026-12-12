@@ -1,18 +1,18 @@
 [package]
-name = "openedge-cli"
+name = "openflare-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "openedge"
+name = "openflare"
 path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
-openedge-content.workspace = true
-openedge-manifest.workspace = true
-openedge-shield.workspace = true
-openedge-waf.workspace = true
+openflare-content.workspace = true
+openflare-manifest.workspace = true
+openflare-shield.workspace = true
+openflare-waf.workspace = true
 serde_json.workspace = true

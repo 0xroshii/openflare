@@ -63,7 +63,7 @@ pub trait ChunkPeer: Send + Sync {
     async fn fetch_chunk(&self, cid: &str) -> Result<Bytes, ContentError>;
 }
 
-/// HTTP peer fetcher that queries a list of federated OpenEdge sibling nodes
+/// HTTP peer fetcher that queries a list of federated OpenFlare sibling nodes
 /// and rejects any peer whose returned bytes do not match the expected BLAKE3 CID.
 pub struct HttpPeerPool {
     peers: Vec<String>,
@@ -86,7 +86,7 @@ impl ChunkPeer for HttpPeerPool {
         validate_cid(cid)?;
         for peer in &self.peers {
             let base = peer.trim_end_matches('/');
-            let url = format!("{base}/__openedge/chunk/{cid}");
+            let url = format!("{base}/__openflare/chunk/{cid}");
             if let Ok(resp) = self.client.get(&url).send().await {
                 if resp.status().is_success() {
                     if let Ok(bytes) = resp.bytes().await {
@@ -308,7 +308,7 @@ mod tests {
 
     #[tokio::test]
     async fn pack_and_peer_replicate_with_blake3_verification() {
-        let tmp = std::env::temp_dir().join(format!("openedge-test-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("openflare-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let site_dir = tmp.join("site");
         fs::create_dir_all(&site_dir).unwrap();

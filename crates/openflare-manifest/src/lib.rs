@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use thiserror::Error;
 
 /// Domain separation prefix prevents cross-protocol signature replay.
-const MANIFEST_DOMAIN_PREFIX: &[u8] = b"openedge-zone-manifest-v1\n";
+const MANIFEST_DOMAIN_PREFIX: &[u8] = b"openflare-zone-manifest-v1\n";
 
 #[derive(Debug, Error)]
 pub enum ManifestError {
@@ -193,7 +193,7 @@ impl SignedZoneManifest {
     }
 }
 
-/// Serializable keypair file format for the `openedge` CLI.
+/// Serializable keypair file format for the `openflare` CLI.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct KeypairFile {
     pub public_key_hex: String,

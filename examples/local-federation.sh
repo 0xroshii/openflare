@@ -7,13 +7,13 @@ rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR/manifests" "$WORK_DIR/store-a" "$WORK_DIR/store-b"
 
 BIN_DIR="${CARGO_TARGET_DIR:-$ROOT_DIR/target}/debug"
-if [[ ! -x "$BIN_DIR/openedge" || ! -x "$BIN_DIR/openedge-node" ]]; then
+if [[ ! -x "$BIN_DIR/openflare" || ! -x "$BIN_DIR/openflare-node" ]]; then
   echo "==> Building workspace binaries..."
   (cd "$ROOT_DIR" && cargo build --workspace)
 fi
 
-CLI="$BIN_DIR/openedge"
-NODE="$BIN_DIR/openedge-node"
+CLI="$BIN_DIR/openflare"
+NODE="$BIN_DIR/openflare-node"
 
 echo "==> 1. Generating Ed25519 zone owner keypair..."
 "$CLI" keygen --out "$WORK_DIR/zone.key.json"
@@ -30,7 +30,7 @@ echo "==> 3. Signing ZoneManifest with Wirefilter WAF rules & PoW Shield..."
   --revision 1 \
   --content-root "$CONTENT_ROOT" \
   --block-rule 'http.request.uri.path contains "/admin"' \
-  --challenge-rule 'http.user_agent contains "BadBot" and not openedge.pow_verified' \
+  --challenge-rule 'http.user_agent contains "BadBot" and not openflare.pow_verified' \
   --pow-difficulty 10 \
   --out "$WORK_DIR/manifests/dapp.json"
 
@@ -62,8 +62,8 @@ cleanup() {
 trap cleanup EXIT
 
 for i in $(seq 1 30); do
-  if curl -sf http://127.0.0.1:18080/__openedge/health >/dev/null && \
-     curl -sf http://127.0.0.1:18081/__openedge/health >/dev/null; then
+  if curl -sf http://127.0.0.1:18080/__openflare/health >/dev/null && \
+     curl -sf http://127.0.0.1:18081/__openflare/health >/dev/null; then
     break
   fi
   sleep 0.2
@@ -72,8 +72,8 @@ done
 echo "==> 5. Testing Node B peer-to-peer chunk pull + BLAKE3 verification..."
 RESP_HEADERS="$WORK_DIR/resp.headers"
 BODY="$(curl -sS -D "$RESP_HEADERS" http://127.0.0.1:18081/)"
-grep -qi "X-OpenEdge-Verified: blake3" "$RESP_HEADERS"
-echo "$BODY" | grep -q "OpenEdge Sovereign dApp Frontend"
+grep -qi "X-OpenFlare-Verified: blake3" "$RESP_HEADERS"
+echo "$BODY" | grep -q "OpenFlare Sovereign dApp Frontend"
 echo "    PASS: Node B fetched chunks P2P from Node A and served BLAKE3-verified index.html!"
 
 echo "==> 6. Testing Cloudflare Wirefilter WAF block on /admin..."
@@ -91,14 +91,14 @@ if [[ "$STATUS_CHAL" != "429" ]]; then
   echo "    FAIL: expected 429 PoW challenge for BadBot, got $STATUS_CHAL"
   exit 1
 fi
-CHALLENGE="$(grep -i '^X-OpenEdge-PoW-Challenge:' "$CHAL_HEADERS" | awk '{print $2}' | tr -d '\r')"
-DIFFICULTY="$(grep -i '^X-OpenEdge-PoW-Difficulty:' "$CHAL_HEADERS" | awk '{print $2}' | tr -d '\r')"
+CHALLENGE="$(grep -i '^X-OpenFlare-PoW-Challenge:' "$CHAL_HEADERS" | awk '{print $2}' | tr -d '\r')"
+DIFFICULTY="$(grep -i '^X-OpenFlare-PoW-Difficulty:' "$CHAL_HEADERS" | awk '{print $2}' | tr -d '\r')"
 SOLUTION="$("$CLI" solve-pow "$CHALLENGE" "$DIFFICULTY")"
 COOKIE_JAR="$WORK_DIR/cookies.txt"
 VERIFY_STATUS="$(curl -s -c "$COOKIE_JAR" -o /dev/null -w "%{http_code}" -X POST \
   --data-urlencode "challenge=$CHALLENGE" \
   --data-urlencode "solution=$SOLUTION" \
-  http://127.0.0.1:18081/__openedge/pow/verify)"
+  http://127.0.0.1:18081/__openflare/pow/verify)"
 if [[ "$VERIFY_STATUS" != "200" ]]; then
   echo "    FAIL: PoW verify returned $VERIFY_STATUS"
   exit 1
@@ -111,4 +111,4 @@ fi
 echo "    PASS: BadBot received 429 PoW challenge -> solved SHA-256 PoW -> received clearance cookie -> HTTP 200!"
 
 echo ""
-echo "ALL FEDERATED OPENEDGE E2E CHECKS PASSED!"
+echo "ALL FEDERATED OPENFLARE E2E CHECKS PASSED!"

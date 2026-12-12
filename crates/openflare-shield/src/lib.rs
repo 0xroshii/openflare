@@ -9,7 +9,7 @@ use thiserror::Error;
 
 type HmacSha256 = Hmac<Sha256>;
 
-pub const CLEARANCE_COOKIE_NAME: &str = "__openedge_clearance";
+pub const CLEARANCE_COOKIE_NAME: &str = "__openflare_clearance";
 
 #[derive(Debug, Error)]
 pub enum ShieldError {
@@ -136,7 +136,11 @@ impl PowShield {
     }
 
     /// Render a zero-dependency, auditable HTML+WebCrypto PoW challenge page.
-    pub fn render_challenge_html(challenge_token: &str, difficulty: u8, redirect_to: &str) -> String {
+    pub fn render_challenge_html(
+        challenge_token: &str,
+        difficulty: u8,
+        redirect_to: &str,
+    ) -> String {
         let safe_redirect = redirect_to.replace('"', "&quot;").replace('<', "&lt;");
         format!(
             r#"<!doctype html>
@@ -144,7 +148,7 @@ impl PowShield {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>OpenEdge Verification</title>
+  <title>OpenFlare Verification</title>
   <style>
     body {{ font-family: system-ui, sans-serif; background: #0b0e14; color: #e6edf3; display: grid; place-items: center; min-height: 100vh; margin: 0; }}
     .card {{ background: #141a24; border: 1px solid #263042; border-radius: 12px; padding: 28px 32px; max-width: 460px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }}
@@ -155,7 +159,7 @@ impl PowShield {
 </head>
 <body>
   <div class="card">
-    <h1>OpenEdge Proof-of-Work Shield</h1>
+    <h1>OpenFlare Proof-of-Work Shield</h1>
     <p>Verifying your browser using open, auditable SHA-256 proof-of-work (difficulty: <code>{difficulty} bits</code>). No tracking, no centralized CAPTCHA.</p>
     <p id="status">Computing proof...</p>
   </div>
@@ -186,7 +190,7 @@ impl PowShield {
         const buf = await crypto.subtle.digest("SHA-256", enc.encode(challenge + ":" + sol));
         if (hasLeadingZeroBits(new Uint8Array(buf), difficulty)) {{
           document.getElementById("status").textContent = "Proof accepted, redirecting...";
-          const res = await fetch("/__openedge/pow/verify", {{
+          const res = await fetch("/__openflare/pow/verify", {{
             method: "POST",
             headers: {{ "Content-Type": "application/x-www-form-urlencoded" }},
             body: "challenge=" + encodeURIComponent(challenge) + "&solution=" + encodeURIComponent(sol)

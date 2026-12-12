@@ -1,13 +1,13 @@
-# Contributing to OpenEdge
+# Contributing to OpenFlare
 
-OpenEdge is built to scale across **hundreds of human engineers and AI coding agents** without losing architectural coherence or security rigor.
+OpenFlare is built to scale across **hundreds of human engineers and AI coding agents** without losing architectural coherence or security rigor.
 
 ## Core Principles
 
 1. **Spec First, Code Second:** Any change to wire formats, signatures, chunking, or federation protocols MUST update or add an RFC in `docs/` before implementation.
 2. **Strict Crate Boundaries:** Keep crates decoupled:
-   - Do not import `pingora` or `tokio` into `openedge-manifest`, `openedge-waf`, or `openedge-shield`.
-   - New P2P transports (`iroh`, `libp2p`, WebRTC) must implement `openedge_content::ChunkPeer` without modifying proxy internals.
+   - Do not import `pingora` or `tokio` into `openflare-manifest`, `openflare-waf`, or `openflare-shield`.
+   - New P2P transports (`iroh`, `libp2p`, WebRTC) must implement `openflare_content::ChunkPeer` without modifying proxy internals.
 3. **Every PR Needs Deterministic Verification:**
    - Unit tests for happy paths and adversarial/tampered inputs.
    - Zero `cargo clippy --workspace --all-targets -- -D warnings` warnings.

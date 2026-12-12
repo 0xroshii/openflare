@@ -1,6 +1,6 @@
 # RFC-001: Signed Zone Manifests & BLAKE3 Content Bundles
 
-- **Status:** Draft v1 (Implemented in `openedge-manifest` and `openedge-content`)
+- **Status:** Draft v1 (Implemented in `openflare-manifest` and `openflare-content`)
 - **Goal:** Define deterministic, transport-agnostic wire formats so any independent node implementation, CLI, or browser verifier can interoperate without a central registry.
 
 ---
@@ -11,7 +11,7 @@
 To prevent cross-protocol signature replay, the Ed25519 signature MUST be computed over:
 
 ```text
-payload = "openedge-zone-manifest-v1\n" || canonical_json(manifest)
+payload = "openflare-zone-manifest-v1\n" || canonical_json(manifest)
 ```
 
 Where `canonical_json(manifest)` is UTF-8 JSON serialized with the exact field structure of `ZoneManifest` (v1) and no insignificant whitespace.
@@ -22,9 +22,9 @@ Every edge node MUST reject a `SignedZoneManifest` if any of the following fail:
 2. `signature_hex` does not decode to a valid 64-byte Ed25519 signature over `payload`.
 3. `manifest.expires_at != 0` and `now_unix > manifest.expires_at`.
 4. When updating an existing manifest for `domain`:
-   - `incoming.owner_pubkey_hex != current.owner_pubkey_hex` (key rotation requires an explicit root anchor update, e.g. DNSSEC TXT `_openedge.<domain>` or ENS record).
+   - `incoming.owner_pubkey_hex != current.owner_pubkey_hex` (key rotation requires an explicit root anchor update, e.g. DNSSEC TXT `_openflare.<domain>` or ENS record).
    - `incoming.manifest.revision <= current.manifest.revision` (anti-rollback).
-5. Any `waf_rules[i].expression` fails to parse/compile under the standard OpenEdge Wirefilter scheme.
+5. Any `waf_rules[i].expression` fails to parse/compile under the standard OpenFlare Wirefilter scheme.
 
 ---
 

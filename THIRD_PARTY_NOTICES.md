@@ -1,9 +1,9 @@
 # Third-Party Notices and Attributions
 
-OpenEdge is an independent open-source project and is not affiliated with,
+OpenFlare is an independent open-source project and is not affiliated with,
 endorsed by, or sponsored by Cloudflare, Inc.
 
-OpenEdge builds on permissively licensed open-source libraries, including:
+OpenFlare builds on permissively licensed open-source libraries, including:
 
 ## Cloudflare Pingora (`pingora`, `pingora-core`, `pingora-proxy`, `pingora-http`, `pingora-load-balancing`)
 - Repository: https://github.com/cloudflare/pingora

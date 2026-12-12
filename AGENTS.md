@@ -6,22 +6,22 @@ Welcome, agent. This repository is intentionally architected for high-throughput
 
 | Crate | Allowed Dependencies | Forbidden Dependencies |
 | :--- | :--- | :--- |
-| `crates/openedge-manifest` | Pure Rust, `ed25519-dalek`, `serde` | No networking, no `tokio`, no `pingora` |
-| `crates/openedge-waf` | `openedge-manifest`, `wirefilter-engine` | No networking, no `tokio`, no disk I/O |
-| `crates/openedge-shield` | `openedge-manifest`, `sha2`, `hmac` | No HTTP framework coupling, no external DB |
-| `crates/openedge-content` | `blake3`, `tokio`, `reqwest` / P2P transports | No `pingora` proxy logic |
-| `crates/openedge-node` | Composes the 4 library crates + `pingora` | Keep business logic in library crates, not `main.rs` |
-| `crates/openedge-cli` | Composes library crates + `clap` | Keep core logic in library crates |
+| `crates/openflare-manifest` | Pure Rust, `ed25519-dalek`, `serde` | No networking, no `tokio`, no `pingora` |
+| `crates/openflare-waf` | `openflare-manifest`, `wirefilter-engine` | No networking, no `tokio`, no disk I/O |
+| `crates/openflare-shield` | `openflare-manifest`, `sha2`, `hmac` | No HTTP framework coupling, no external DB |
+| `crates/openflare-content` | `blake3`, `tokio`, `reqwest` / P2P transports | No `pingora` proxy logic |
+| `crates/openflare-node` | Composes the 4 library crates + `pingora` | Keep business logic in library crates, not `main.rs` |
+| `crates/openflare-cli` | Composes library crates + `clap` | Keep core logic in library crates |
 
 ## 2. Security Invariants You MUST Never Weaken
 
-1. **Manifest Authenticity (`openedge-manifest`):**
+1. **Manifest Authenticity (`openflare-manifest`):**
    - Never accept unsigned manifests or skip Ed25519 verification in production paths.
-   - Always preserve domain separation (`openedge-zone-manifest-v1\n`) and anti-rollback `revision` checks.
-2. **Content Integrity (`openedge-content`):**
+   - Always preserve domain separation (`openflare-zone-manifest-v1\n`) and anti-rollback `revision` checks.
+2. **Content Integrity (`openflare-content`):**
    - Every chunk fetched from disk or any peer MUST be re-hashed with `blake3` and compared against its expected CID *before* caching or serving.
    - Never trust peer-supplied MIME types or sizes without verifying the signed `BundleIndex`.
-3. **Stateless Shield (`openedge-shield`):**
+3. **Stateless Shield (`openflare-shield`):**
    - Always verify HMAC tags using constant-time verification (`hmac::Mac::verify_slice`).
    - Never introduce a centralized third-party CAPTCHA or tracking script.
 4. **No Secrets Committed:**
@@ -37,7 +37,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-For changes touching `openedge-node` or `openedge-cli`, also run:
+For changes touching `openflare-node` or `openflare-cli`, also run:
 
 ```bash
 bash examples/local-federation.sh
@@ -46,8 +46,8 @@ bash examples/local-federation.sh
 ## 4. High-Impact Good First Issues for Agents
 
 Check `docs/ROADMAP.md` for self-contained modules ready for parallel implementation:
-- `ChunkPeer` implementation over `iroh` or `libp2p` (lives purely inside `openedge-content`).
-- DNSSEC TXT `_openedge.<domain>` owner-key verifier crate.
-- Automated Pingora `rustls` + ACME TLS listener support in `openedge-node`.
-- Fuzz targets (`cargo-fuzz`) for `openedge-manifest`, `openedge-waf`, and `openedge-shield`.
-- Reference `openedge-xdp` Linux eBPF/XDP SYN-flood filter crate using `aya`.
+- `ChunkPeer` implementation over `iroh` or `libp2p` (lives purely inside `openflare-content`).
+- DNSSEC TXT `_openflare.<domain>` owner-key verifier crate.
+- Automated Pingora `rustls` + ACME TLS listener support in `openflare-node`.
+- Fuzz targets (`cargo-fuzz`) for `openflare-manifest`, `openflare-waf`, and `openflare-shield`.
+- Reference `openflare-xdp` Linux eBPF/XDP SYN-flood filter crate using `aya`.

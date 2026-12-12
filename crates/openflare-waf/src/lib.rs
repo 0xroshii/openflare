@@ -1,4 +1,4 @@
-use openedge_manifest::{WafAction, WafRule};
+use openflare_manifest::{WafAction, WafRule};
 use std::net::IpAddr;
 use thiserror::Error;
 use wirefilter::{ExecutionContext, Filter, Scheme};
@@ -43,7 +43,7 @@ pub struct WafEngine {
 }
 
 impl WafEngine {
-    /// Build the standard OpenEdge / Cloudflare-compatible Wirefilter field scheme.
+    /// Build the standard OpenFlare / Cloudflare-compatible Wirefilter field scheme.
     pub fn build_scheme() -> Scheme {
         wirefilter::Scheme! {
             http.host: Bytes,
@@ -52,7 +52,7 @@ impl WafEngine {
             http.request.uri.query: Bytes,
             http.user_agent: Bytes,
             ip.src: Ip,
-            openedge.pow_verified: Bool,
+            openflare.pow_verified: Bool,
         }
         .build()
     }
@@ -121,7 +121,7 @@ impl WafEngine {
         ctx.set_field_value(self.scheme.get_field("ip.src").unwrap(), req.client_ip)
             .map_err(|e| WafError::ExecutionError(e.to_string()))?;
         ctx.set_field_value(
-            self.scheme.get_field("openedge.pow_verified").unwrap(),
+            self.scheme.get_field("openflare.pow_verified").unwrap(),
             req.pow_verified,
         )
         .map_err(|e| WafError::ExecutionError(e.to_string()))?;
@@ -162,15 +162,16 @@ mod tests {
             WafRule {
                 id: "block-admin".into(),
                 description: "Block /admin except localhost".into(),
-                expression: r#"http.request.uri.path contains "/admin" and not ip.src in {127.0.0.1}"#
-                    .into(),
+                expression:
+                    r#"http.request.uri.path contains "/admin" and not ip.src in {127.0.0.1}"#
+                        .into(),
                 action: WafAction::Block,
             },
             WafRule {
                 id: "challenge-bots".into(),
                 description: "Challenge scraper bots without PoW".into(),
-                expression: r#"http.user_agent contains "ScraperBot" and not openedge.pow_verified"#
-                    .into(),
+                expression:
+                    r#"http.user_agent contains "ScraperBot" and not openflare.pow_verified"#.into(),
                 action: WafAction::Challenge,
             },
         ];

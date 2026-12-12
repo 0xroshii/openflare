@@ -10,8 +10,8 @@ RUN cargo build --release --workspace
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
-COPY --from=builder /src/target/release/openedge-node /usr/local/bin/openedge-node
-COPY --from=builder /src/target/release/openedge /usr/local/bin/openedge
+COPY --from=builder /src/target/release/openflare-node /usr/local/bin/openflare-node
+COPY --from=builder /src/target/release/openflare /usr/local/bin/openflare
 
 EXPOSE 8080
-ENTRYPOINT ["openedge-node"]
+ENTRYPOINT ["openflare-node"]

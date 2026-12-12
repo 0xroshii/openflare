@@ -1,2 +1,2 @@
 document.getElementById("js-status").textContent =
-  "app.js executed cleanly — served via federated OpenEdge Pingora + BLAKE3 verification.";
+  "app.js executed cleanly — served via federated OpenFlare Pingora + BLAKE3 verification.";

@@ -1,5 +1,7 @@
 # OpenFlare
 
+[![CI](https://github.com/0xroshii/openflare/actions/workflows/ci.yml/badge.svg)](https://github.com/0xroshii/openflare/actions/workflows/ci.yml)
+
 **An open-source, un-deplatformable, federated edge network + P2P verifiable CDN** built directly on permissively licensed Rust edge engines (`cloudflare/pingora` and `cloudflare/wirefilter`) plus Ed25519 signed manifests, BLAKE3 Merkle content addressing, and stateless Proof-of-Work DDoS protection.
 
 > No central control plane. No single CEO kill switch. Cryptographically verifiable frontends.
@@ -21,12 +23,12 @@ flowchart LR
 
 | Crate | Purpose | Upstream Foundation |
 | :--- | :--- | :--- |
-| `openedge-manifest` | Ed25519-signed `ZoneManifest`s with revision rollback protection & zero central DB | `ed25519-dalek` |
-| `openedge-waf` | Cloudflare-compatible WAF rule compilation & evaluation (`http.request.uri.path`, `ip.src`, `http.user_agent`, etc.) | **`cloudflare/wirefilter`** (MIT) |
-| `openedge-shield` | Open, stateless SHA-256 Proof-of-Work browser shield + signed clearance cookies + per-IP rate limiter | WebCrypto + `sha2` / `hmac` |
-| `openedge-content` | Deterministic 256 KiB BLAKE3 content-addressed static/dApp bundle store + trustless peer chunk replication | `blake3` |
-| `openedge-node` | High-performance multi-threaded edge proxy serving verified static content, Wirefilter WAF, PoW challenges, peer chunk sync, and dynamic origin proxying | **`cloudflare/pingora` 0.9** (Apache 2.0) |
-| `openedge-cli` | Operator & site-owner CLI (`keygen`, `pack`, `sign-manifest`, `verify-manifest`, `solve-pow`) | `clap` |
+| `openflare-manifest` | Ed25519-signed `ZoneManifest`s with revision rollback protection & zero central DB | `ed25519-dalek` |
+| `openflare-waf` | Cloudflare-compatible WAF rule compilation & evaluation (`http.request.uri.path`, `ip.src`, `http.user_agent`, etc.) | **`cloudflare/wirefilter`** (MIT) |
+| `openflare-shield` | Open, stateless SHA-256 Proof-of-Work browser shield + signed clearance cookies + per-IP rate limiter | WebCrypto + `sha2` / `hmac` |
+| `openflare-content` | Deterministic 256 KiB BLAKE3 content-addressed static/dApp bundle store + trustless peer chunk replication | `blake3` |
+| `openflare-node` | High-performance multi-threaded edge proxy serving verified static content, Wirefilter WAF, PoW challenges, peer chunk sync, and dynamic origin proxying | **`cloudflare/pingora` 0.9** (Apache 2.0) |
+| `openflare-cli` | Operator & site-owner CLI (`keygen`, `pack`, `sign-manifest`, `verify-manifest`, `solve-pow`) | `clap` |
 
 ---
 
@@ -47,25 +49,25 @@ Or run step-by-step manually:
 
 ```bash
 # 1. Generate a domain owner Ed25519 keypair
-cargo run -p openedge-cli -- keygen --out .demo/zone.key.json
+cargo run -p openflare-cli -- keygen --out .demo/zone.key.json
 
 # 2. Pack the sample static dApp into BLAKE3 content-addressed chunks
-cargo run -p openedge-cli -- pack examples/demo-dapp --store .demo/store-a
+cargo run -p openflare-cli -- pack examples/demo-dapp --store .demo/store-a
 # Copy the printed CONTENT_ROOT=<64-hex-chars>
 
 # 3. Sign a ZoneManifest with Wirefilter WAF rules + PoW shield
-cargo run -p openedge-cli -- sign-manifest \
+cargo run -p openflare-cli -- sign-manifest \
   --key .demo/zone.key.json \
   --domain dapp.example.org \
   --content-root <CONTENT_ROOT> \
   --block-rule 'http.request.uri.path contains "/admin"' \
-  --challenge-rule 'http.user_agent contains "BadBot" and not openedge.pow_verified' \
+  --challenge-rule 'http.user_agent contains "BadBot" and not openflare.pow_verified' \
   --pow-difficulty 12 \
   --out .demo/manifests/dapp.json
 
 # 4. Start Node A (holds chunks) and Node B (empty store, peers with Node A)
-cargo run -p openedge-node -- --listen 127.0.0.1:8080 --manifests-dir .demo/manifests --content-dir .demo/store-a --default-host dapp.example.org &
-cargo run -p openedge-node -- --listen 127.0.0.1:8081 --manifests-dir .demo/manifests --content-dir .demo/store-b --peer http://127.0.0.1:8080 --default-host dapp.example.org &
+cargo run -p openflare-node -- --listen 127.0.0.1:8080 --manifests-dir .demo/manifests --content-dir .demo/store-a --default-host dapp.example.org &
+cargo run -p openflare-node -- --listen 127.0.0.1:8081 --manifests-dir .demo/manifests --content-dir .demo/store-b --peer http://127.0.0.1:8080 --default-host dapp.example.org &
 
 # 5. Fetch verified dApp through Node B (pulled P2P from Node A + BLAKE3 verified!)
 curl -i http://127.0.0.1:8081/
@@ -90,4 +92,4 @@ curl -i -A "BadBot/1.0" http://127.0.0.1:8081/
 
 ## License
 
-Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). OpenEdge is an independent open-source project and is not affiliated with Cloudflare, Inc.
+Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). OpenFlare is an independent open-source project and is not affiliated with Cloudflare, Inc.
