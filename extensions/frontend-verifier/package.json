@@ -1,0 +1,14 @@
+{
+  "name": "openflare-frontend-verifier",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Checks that a dApp frontend matches the IPFS build its ENS name points to.",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "check-site": "node scripts/check-site.mjs",
+    "icons": "node scripts/make-icons.mjs"
+  }
+}

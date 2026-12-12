@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "OpenFlare Frontend Verifier",
+  "version": "0.1.0",
+  "description": "Warns when a dApp's frontend differs from the IPFS build its ENS name points to on-chain.",
+  "minimum_chrome_version": "116",
+  "background": { "service_worker": "src/background.js", "type": "module" },
+  "action": {
+    "default_title": "Frontend Verifier",
+    "default_popup": "src/popup.html",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+  },
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "options_page": "src/options.html",
+  "permissions": ["storage", "scripting", "notifications"],
+  "host_permissions": [
+    "https://*.eth.limo/*",
+    "https://*.eth.link/*",
+    "https://ethereum-rpc.publicnode.com/*",
+    "https://gateway.tenderly.co/*",
+    "https://eth-pokt.nodies.app/*",
+    "https://eth.rpc.blxrbdn.com/*",
+    "https://trustless-gateway.link/*",
+    "https://ipfs.filebase.io/*",
+    "https://gateway.pinata.cloud/*"
+  ],
+  "optional_host_permissions": ["https://*/*"]
+}

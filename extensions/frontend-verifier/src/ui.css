@@ -1,0 +1,48 @@
+:root {
+  color-scheme: light dark;
+  --fg: #111827;
+  --muted: #6b7280;
+  --bg: #ffffff;
+  --line: #e5e7eb;
+  font: 13px/1.45 system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #f3f4f6; --muted: #9ca3af; --bg: #111827; --line: #374151; }
+}
+body { margin: 0; color: var(--fg); background: var(--bg); }
+code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+
+.popup { width: 380px; }
+.status { padding: 12px 14px; color: #fff; }
+.status #headline { font-weight: 600; font-size: 15px; }
+.status .sub { opacity: 0.92; margin-top: 2px; }
+.status.verified { background: #15803d; }
+.status.warning { background: #b45309; }
+.status.unverifiable, .status.unknown { background: #4b5563; }
+.status.mismatch { background: #b91c1c; }
+#meta { padding: 8px 14px; border-bottom: 1px solid var(--line); }
+dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+#resources { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; }
+#resources li { padding: 6px 14px; border-bottom: 1px solid var(--line); }
+#resources .label { display: inline-block; min-width: 96px; font-weight: 600; }
+#resources li.match .label { color: #15803d; }
+#resources li.mismatch .label, #resources li.not-in-build .label { color: #dc2626; }
+#resources li.external .label { color: #d97706; }
+#resources li.unverifiable .label, #resources li.unsupported .label { color: var(--muted); }
+#resources .detail { color: var(--muted); font-size: 12px; margin-top: 2px; }
+footer { padding: 8px 14px; }
+a { color: #2563eb; }
+
+.options { max-width: 720px; margin: 24px auto; padding: 0 16px; }
+.options h1 { font-size: 20px; }
+.options label { display: block; font-weight: 600; margin-top: 18px; }
+.options .hint { color: var(--muted); font-weight: 400; margin: 2px 0 6px; }
+.options textarea, .options input { width: 100%; box-sizing: border-box; font: 12px ui-monospace, monospace;
+  padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.options textarea { min-height: 90px; }
+.options button { margin-top: 18px; padding: 8px 16px; font-weight: 600; border-radius: 6px; border: 0;
+  background: #2563eb; color: #fff; cursor: pointer; }
+#message { margin-left: 12px; }
+#message.error { color: #dc2626; }

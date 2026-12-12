@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Frontend Verifier settings</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="options">
+    <h1>Frontend Verifier settings</h1>
+    <p>
+      Sites on <code>*.eth.limo</code> and <code>*.eth.link</code> are checked automatically against the ENS name in
+      their address. For a dApp on an ordinary domain, map the domain to the ENS name its team publishes builds to.
+    </p>
+
+    <label for="sites">Watched sites
+      <div class="hint">One per line: <code>app.example.org = example.eth</code>. Get the ENS name from the project's
+        docs or contracts, never from the site itself.</div>
+    </label>
+    <textarea id="sites" spellcheck="false"></textarea>
+
+    <label for="rpcs">Ethereum RPC endpoints
+      <div class="hint">Use independent operators. All endpoints that answer must agree.</div>
+    </label>
+    <textarea id="rpcs" spellcheck="false"></textarea>
+
+    <label for="quorum">Minimum RPC answers (quorum)</label>
+    <input id="quorum" type="number" min="1" max="10" />
+
+    <label for="gateways">IPFS trustless gateways
+      <div class="hint">Every block they return is hash-checked, so they only need to be reachable.</div>
+    </label>
+    <textarea id="gateways" spellcheck="false"></textarea>
+
+    <button id="save">Save</button><span id="message"></span>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
